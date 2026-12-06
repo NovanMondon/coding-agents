@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Check whether the installation can use this environment."""
+import argparse
+import os
+import shutil
+
+from coding_agents import BIN, CURRENT, INSTALL, SYSTEM, check_link, links, main, say
+
+
+def check():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--allow-missing', action='store_true')
+    parser.add_argument('--scheduled', action='store_true')
+    args = parser.parse_args()
+
+    if shutil.which('git') is None:
+        raise RuntimeError('Git が必要です。')
+    for path, source in links().items():
+        check_link(path, source)
+    for path in (BIN / 'coding-agents', SYSTEM / 'rollback-hook'):
+        if os.path.lexists(path):
+            raise RuntimeError(f'{path} の旧構成を先に解除してください。')
+    if INSTALL.is_symlink() or (INSTALL.exists() and not INSTALL.is_dir()):
+        raise RuntimeError(f'{INSTALL} が管理対象の配置ではありません。')
+    if os.path.lexists(CURRENT) and (
+        not CURRENT.is_symlink() or CURRENT.resolve().parent != INSTALL
+        or not CURRENT.resolve().name.startswith('release-')
+    ):
+        raise RuntimeError(f'{CURRENT} が管理対象の配置ではありません。')
+    if not args.allow_missing and not CURRENT.is_symlink():
+        raise RuntimeError('先に coding-agents-install を実行してください。')
+
+    search = os.environ.get('PATH', os.defpath)
+    # Scheduled callers may omit the user's bin directory entirely.
+    if args.scheduled and str(BIN) not in search.split(os.pathsep):
+        search = str(BIN) + os.pathsep + search
+    selected = shutil.which('codex', path=search)
+    if selected and os.path.abspath(selected) != str(BIN / 'codex'):
+        say(f'現在は {selected} が選ばれます。管理版の入口は {BIN / "codex"} です。')
+        return 2
+
+
+if __name__ == '__main__':
+    raise SystemExit(main(check))

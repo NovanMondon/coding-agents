@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Refresh the repository and activate a verified package release."""
+import argparse
+import os
+import sys
+import time
+
+from coding_agents import (
+    REPO, STATE, activate, check_environment, lock, main, place_links,
+    prepare_release, read_json, run, say, write,
+)
+
+INTERVAL = 3600
+
+
+def refresh_source():
+    if run('git', 'status', '--porcelain', cwd=REPO).stdout.strip():
+        say('未コミットの変更があるため、手元の内容を利用します。')
+        return False
+    before = run('git', 'rev-parse', 'HEAD', cwd=REPO).stdout
+    env = dict(os.environ, GIT_TERMINAL_PROMPT='0')
+    run('git', '-c', 'credential.interactive=false', 'pull', '--ff-only', '--quiet',
+        cwd=REPO, timeout=30, env=env)
+    run('git', 'submodule', 'update', '--init', '--recursive', '--quiet',
+        cwd=REPO, env=env)
+    return before != run('git', 'rev-parse', 'HEAD', cwd=REPO).stdout
+
+
+def update():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--automatic', action='store_true')
+    parser.add_argument('--source-ready', action='store_true', help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    stamp = STATE / 'last-update-attempt'
+    with lock():
+        now = time.time()
+        if args.automatic and not args.source_ready and stamp.is_file():
+            if now - float(stamp.read_text()) < INTERVAL:
+                return
+        checked = check_environment(scheduled=args.automatic)
+        if checked.returncode:
+            raise RuntimeError(checked.stderr.strip())
+        write(stamp, str(now))
+        restart = not args.source_ready and refresh_source()
+        if not restart:
+            runtime = read_json(STATE / 'runtime.json')
+            release = prepare_release(runtime)
+            place_links()
+            activate(release)
+    if restart:
+        path = REPO / 'tools/coding-agents-update'
+        os.execv(path, [str(path), *sys.argv[1:], '--source-ready'])
+    if not args.automatic:
+        say('更新を反映しました。')
+
+
+if __name__ == '__main__':
+    raise SystemExit(main(update))

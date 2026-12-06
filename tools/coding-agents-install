@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Install coding-agents in a WSL or Dev Container environment."""
+import argparse
+import json
+import sys
+import time
+
+from coding_agents import (
+    REPO, STATE, activate, check_environment, check_shell_files,
+    ensure_system_directory, lock, main, place_links, place_shell_entries,
+    prepare_release, read_json, run, say, write,
+)
+
+
+def install():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--devcontainer', action='store_true')
+    args = parser.parse_args()
+    interactive = not args.devcontainer and sys.stdin.isatty()
+    wsl = not args.devcontainer
+
+    checked = check_environment(allow_missing=True, scheduled=args.devcontainer)
+    if checked.returncode:
+        print(checked.stderr, file=sys.stderr, end='')
+        if checked.returncode != 2 or not interactive:
+            return 1
+        try:
+            consent = input('既存の Codex を残し、PATH で管理版を優先しますか？ [y/N] ')
+        except EOFError:
+            return 1
+        if consent.strip().lower() != 'y':
+            return 1
+
+    check_shell_files(wsl)
+    ensure_system_directory(interactive)
+    with lock():
+        current = check_environment(allow_missing=True, scheduled=args.devcontainer)
+        if (current.returncode, current.stderr) != (checked.returncode, checked.stderr):
+            raise RuntimeError('導入先の状態が変わりました。確認して導入を再実行してください。')
+        wanted = read_json(REPO / 'tools.json')
+        runtime = json.loads(run('bash', REPO / 'tools/ensure-node', wanted['node'],
+                                 wanted['nvm'], timeout=180).stdout)
+        release = prepare_release(runtime)
+        place_links()
+        write(STATE / 'runtime.json', json.dumps(runtime))
+        place_shell_entries(wsl)
+        activate(release)
+        write(STATE / 'last-update-attempt', str(time.time()))
+    say('導入しました。新しいシェルで codex を実行できます。')
+    if run(REPO / 'tools/github-mcp-headers', '--check', check=False).returncode:
+        say('GitHub MCP を使うには set-github-pat で PAT を登録してください。')
+
+
+if __name__ == '__main__':
+    raise SystemExit(main(install))

@@ -18,7 +18,7 @@ secrets_dir="$(realpath -m -- "${CODEX_HOME:-$user_dir/.codex}")/secrets"
 pat_file="$secrets_dir/github-pat"
 pat_link="$user_dir/.config/coding-agents/github-pat"
 if [ ! -L "$pat_link" ]; then
-  fail 'PAT location link is missing; run coding-agents sync'
+  fail 'PAT location link is missing; run coding-agents-install'
 fi
 if [ "$(readlink -- "$pat_link")" != "$pat_file" ]; then
   fail 'PAT location link does not match CODEX_HOME; check CODEX_HOME and the installed link'

@@ -11,10 +11,10 @@ fail() {
 }
 
 if [ ! -L "$pat_file" ]; then
-  fail 'PAT location link is missing; run coding-agents sync'
+  fail 'PAT location link is missing; run coding-agents-install'
 fi
 if [ ! -f "$pat_file" ]; then
-  fail 'PAT is not registered; run coding-agents sync'
+  fail 'PAT is not registered; run coding-agents-install'
 fi
 [ -r "$pat_file" ] || fail 'PAT is not readable; check file ownership and permissions'
 pat=$(cat -- "$pat_file") || fail 'could not read PAT'

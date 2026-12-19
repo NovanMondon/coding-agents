@@ -6,6 +6,11 @@ model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 service_tier = "default"
 
+[permissions.my-default.filesystem]
+":root" = "deny"
+":minimal" = "read"
+"~/.codex/packages/app-server-daemon/releases" = "read" # 現状codex自体のまともな動作に必要
+
 [tui.keymap.composer]
 submit = "ctrl-enter"
 

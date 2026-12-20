@@ -9,7 +9,13 @@ service_tier = "default"
 [permissions.my-default.filesystem]
 ":root" = "deny"
 ":minimal" = "read"
-"~/.codex/packages/app-server-daemon/releases" = "read" # 現状codex自体のまともな動作に必要
+# Codex自身の実行ファイルへのアクセスを許可する。
+# WSLとDev ContainerでCODEX_HOMEが異なるため、両方の配置先を指定する。
+"~/.codex/packages/app-server-daemon/releases" = "read" # WSL
+"/var/lib/codex-home/packages/app-server-daemon/releases" = "read" # Dev Container
+":tmpdir" = "deny"
+":slash_tmp" = "deny"
+"/tmp/my-codex/" = "write"
 
 [tui.keymap.composer]
 submit = "ctrl-enter"

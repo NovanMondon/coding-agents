@@ -6,11 +6,10 @@
 
 - Codex CLI
   - 利用者のCodex がこちらが想定しない方法で導入済みの場合、（同意を確認した上で）新しく導入するCodex CLIを優先的に利用するようにPATHを変更します。
-- GitHub MCP
+- GitHub MCP（agentgateway 経由）
 - agent-rollback
 - リポジトリのツール群（初回導入時にPATHを設定し、手動利用できるようにする）
   - coding-agents-update
-  - set-github-pat
 - node/npm（既存のものが利用できる場合はそれを使用する、ない場合に導入）
 
 ## 制限
@@ -54,9 +53,7 @@ C記載の、Dev Container の起動・接続時、Codex のセッション開�
 - tools/coding-agents-install A・Bで起動。WSL では利用者が、Dev Container では作成時に Feature が呼ぶ。対象環境の前提を確認し、ツールと共通設定を初回導入する。
 - tools/coding-agents-update C・Dで起動。導入済み環境のツールと設定を更新する。
 - tools/coding-agents-check-env 他ツールから起動。現在のCodex CLI環境が想定通りかをチェックする。
-- tools/set-github-pat github 利用者が起動する。 GitHub の PAT を登録・変更するときに使う。
 - tools/agent-rollback-mcp Codex が config.toml の指定に従って呼び出し、対象リポジトリで agent-rollback の MCP サーバーを起動する。
-- tools/github-mcp-headers Codex が github 接続時に自動で起動する、トークンを使ってMCP接続するのに必要なツール。config.tomlに記載。
 
 ## codex cli設定ファイル群
 

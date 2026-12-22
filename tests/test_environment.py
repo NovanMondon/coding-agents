@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import termios
 import time
+import tomllib
 import unittest
 
 REPO = Path(__file__).resolve().parents[1]
@@ -166,19 +167,42 @@ class EnvironmentTests(unittest.TestCase):
         self.assertNotEqual(self.active.resolve(), current)
         self.assertEqual(self.call('codex', '--version').stdout.strip(), '9.8.8')
 
-    def test_pat_input_and_mcp_work_without_shell_initialization(self):
-        self.call(TOOLS / 'coding-agents-install', '--devcontainer')
-        token = b'test_token_one'
-        output = self.tty(self.bin / 'set-github-pat', b'GitHub PAT (input hidden):', token, True)
-        self.assertNotIn(token, output)
-        pat = self.user / '.codex/secrets/github-pat'
-        self.assertEqual(pat.stat().st_mode & 0o777, 0o600)
-        self.tty(self.bin / 'set-github-pat', b'GitHub PAT (input hidden):', b'invalid!token', False)
-        self.assertEqual(pat.read_bytes(), token + b'\n')
-        helper = self.system / 'github-mcp-headers'
-        self.assertEqual(self.call(helper, '--check').stdout, '')
-        self.assertEqual(json.loads(self.call(helper).stdout)['Authorization'], 'Bearer test_token_one')
+    def test_wsl_gateway_migration(self):
+        self.call(TOOLS / 'coding-agents-install')
+        self.check_gateway_migration(False, '127.0.0.1')
 
+    def test_devcontainer_gateway_migration(self):
+        self.call(TOOLS / 'coding-agents-install', '--devcontainer')
+        self.check_gateway_migration(True, 'host.docker.internal')
+
+    def check_gateway_migration(self, devcontainer, host):
+        config = self.system / 'config.toml'
+        runtime = self.user / '.local/state/coding-agents/runtime.json'
+        expected = {'url': f'http://{host}:18400/github/mcp'}
+        self.assertEqual(tomllib.loads(config.read_text())['mcp_servers']['github'], expected)
+        data = json.loads(runtime.read_text())
+        self.assertEqual(data.pop('devcontainer'), devcontainer)
+        runtime.write_text(json.dumps(data))
+        config.unlink()
+        config.symlink_to(REPO / 'codex/config.toml')
+        helper = self.system / 'github-mcp-headers'
+        helper.symlink_to(TOOLS / helper.name)
+        secret = self.user / '.codex/secrets/github-pat'
+        secret.parent.mkdir(parents=True, exist_ok=True)
+        secret.touch()
+        link = self.user / '.config/coding-agents/github-pat'
+        link.parent.mkdir(parents=True)
+        link.symlink_to(secret)
+        self.call(self.bin / 'coding-agents-update', '--source-ready')
+        self.assertFalse(link.is_symlink())
+        self.assertTrue(secret.is_file())
+        self.assertFalse(helper.is_symlink())
+        self.assertFalse(config.is_symlink())
+        self.assertEqual(json.loads(runtime.read_text())['devcontainer'], devcontainer)
+        self.assertEqual(tomllib.loads(config.read_text())['mcp_servers']['github'], expected)
+
+    def test_mcp_works_without_shell_initialization(self):
+        self.call(TOOLS / 'coding-agents-install', '--devcontainer')
         workspace = self.root / 'workspace'
         self.call('git', 'init', '-q', workspace)
         subdir = workspace / 'subdir'

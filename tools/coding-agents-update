@@ -6,7 +6,7 @@ import sys
 import time
 
 from coding_agents import (
-    REPO, STATE, activate, check_environment, lock, main, place_links,
+    REPO, STATE, activate, check_environment, lock, main, place_settings,
     prepare_release, read_json, run, say, write,
 )
 
@@ -45,7 +45,7 @@ def update():
         if not restart:
             runtime = read_json(STATE / 'runtime.json')
             release = prepare_release(runtime)
-            place_links()
+            place_settings(runtime)
             activate(release)
     if restart:
         path = REPO / 'tools/coding-agents-update'

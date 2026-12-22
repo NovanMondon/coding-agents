@@ -7,7 +7,7 @@ import time
 
 from coding_agents import (
     REPO, STATE, activate, check_environment, check_shell_files,
-    ensure_system_directory, lock, main, place_links, place_shell_entries,
+    ensure_system_directory, lock, main, place_settings, place_shell_entries,
     prepare_release, read_json, run, say, write,
 )
 
@@ -41,14 +41,12 @@ def install():
         runtime = json.loads(run('bash', REPO / 'tools/ensure-node', wanted['node'],
                                  wanted['nvm'], timeout=180).stdout)
         release = prepare_release(runtime)
-        place_links()
-        write(STATE / 'runtime.json', json.dumps(runtime))
+        runtime['devcontainer'] = args.devcontainer
+        place_settings(runtime)
         place_shell_entries(wsl)
         activate(release)
         write(STATE / 'last-update-attempt', str(time.time()))
     say('導入しました。新しいシェルで codex を実行できます。')
-    if run(REPO / 'tools/github-mcp-headers', '--check', check=False).returncode:
-        say('GitHub MCP を使うには set-github-pat で PAT を登録してください。')
 
 
 if __name__ == '__main__':

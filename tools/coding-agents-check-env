@@ -4,7 +4,7 @@ import argparse
 import os
 import shutil
 
-from coding_agents import BIN, CURRENT, INSTALL, SYSTEM, check_link, links, main, say
+from coding_agents import BIN, CURRENT, INSTALL, SYSTEM, check_config, check_link, links, main, say
 
 
 def check():
@@ -15,6 +15,7 @@ def check():
 
     if shutil.which('git') is None:
         raise RuntimeError('Git が必要です。')
+    check_config()
     for path, source in links().items():
         check_link(path, source)
     for path in (BIN / 'coding-agents', SYSTEM / 'rollback-hook'):

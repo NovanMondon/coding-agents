@@ -201,6 +201,28 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(json.loads(runtime.read_text())['devcontainer'], devcontainer)
         self.assertEqual(tomllib.loads(config.read_text())['mcp_servers']['github'], expected)
 
+    def test_directory_memory(self):
+        self.call(TOOLS / 'coding-agents-install', '--devcontainer')
+        cli = self.bin / 'memory'
+        draft = self.root / 'draft.txt'
+        self.call(cli, 'download', draft)
+        self.assertEqual(draft.read_bytes(), b'')
+        content = '記憶\r\n' + '🌱' * 9996
+        draft.write_bytes(content.encode())
+        self.call(cli, 'download', draft, ok=False)
+        self.call(cli, 'upload', draft)
+        self.assertIn('0 / 10000', self.call(cli, 'read', cwd=self.user).stdout)
+        draft.write_text(content + '余')
+        self.assertIn('1 字削減', self.call(cli, 'upload', draft, ok=False).stderr)
+        saved = self.root / 'saved.txt'
+        self.call(cli, 'download', saved)
+        self.assertEqual(saved.read_bytes(), content.encode())
+        result = self.call(self.system / 'memory', 'hook', cwd=self.user,
+                           input=json.dumps({'cwd': str(self.root)}))
+        output = json.loads(result.stdout)['hookSpecificOutput']
+        self.assertEqual(output['hookEventName'], 'SessionStart')
+        self.assertTrue(output['additionalContext'].endswith(content))
+
     def test_mcp_works_without_shell_initialization(self):
         self.call(TOOLS / 'coding-agents-install', '--devcontainer')
         workspace = self.root / 'workspace'

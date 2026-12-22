@@ -71,8 +71,9 @@ def links():
         USER / '.agents/skills': REPO / 'codex/skills',
         SYSTEM / 'hooks.json': REPO / 'codex/hooks.json',
         BIN / 'coding-agents-update': REPO / 'tools/coding-agents-update',
+        BIN / 'memory': REPO / 'tools/memory',
     }
-    for name in ('agent-rollback-mcp', 'coding-agents-update'):
+    for name in ('agent-rollback-mcp', 'coding-agents-update', 'memory'):
         entries[SYSTEM / name] = REPO / 'tools' / name
     for name in COMMANDS:
         entries[BIN / name] = CURRENT / 'bin' / name

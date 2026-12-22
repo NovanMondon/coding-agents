@@ -1,5 +1,10 @@
 {
   "hooks": {
-    "SessionStart": [{"hooks": [{"type": "command", "command": "/etc/codex/coding-agents-update --automatic", "timeout": 420, "statusMessage": "Updating coding environment"}]}]
+    "SessionStart": [{
+      "hooks": [
+        {"type": "command", "command": "/etc/codex/coding-agents-update --automatic", "timeout": 420, "statusMessage": "Updating coding environment"},
+        {"type": "command", "command": "/etc/codex/memory hook", "additionalContextLimit": 0}
+      ]
+    }]
   }
 }

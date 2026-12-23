@@ -7,7 +7,7 @@ import time
 
 from coding_agents import (
     REPO, STATE, activate, check_environment, check_shell_files,
-    ensure_system_directory, lock, main, place_settings, place_shell_entries,
+    ensure_system_directory, ensure_work_directories, lock, main, place_settings, place_shell_entries,
     prepare_release, read_json, run, say, write,
 )
 
@@ -34,6 +34,7 @@ def install():
     check_shell_files(wsl)
     ensure_system_directory(interactive)
     with lock():
+        ensure_work_directories()
         current = check_environment(allow_missing=True, scheduled=args.devcontainer)
         if (current.returncode, current.stderr) != (checked.returncode, checked.stderr):
             raise RuntimeError('導入先の状態が変わりました。確認して導入を再実行してください。')

@@ -6,7 +6,7 @@ import sys
 import time
 
 from coding_agents import (
-    REPO, STATE, activate, check_environment, lock, main, place_settings,
+    REPO, STATE, activate, check_environment, ensure_work_directories, lock, main, place_settings,
     prepare_release, read_json, run, say, write,
 )
 
@@ -33,6 +33,7 @@ def update():
     args = parser.parse_args()
     stamp = STATE / 'last-update-attempt'
     with lock():
+        ensure_work_directories()
         now = time.time()
         if args.automatic and not args.source_ready and stamp.is_file():
             if now - float(stamp.read_text()) < INTERVAL:

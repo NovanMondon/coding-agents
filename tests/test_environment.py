@@ -201,6 +201,25 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(json.loads(runtime.read_text())['devcontainer'], devcontainer)
         self.assertEqual(tomllib.loads(config.read_text())['mcp_servers']['github'], expected)
 
+    def test_work_directories_survive_throttled_update(self):
+        self.call(TOOLS / 'coding-agents-install', '--devcontainer')
+        cache = self.user / '.cache/coding-agents'
+        tmp = cache / 'tmp'
+        memory = self.user / '.local/state/coding-agents/memory'
+        config = tomllib.loads((self.system / 'config.toml').read_text())
+        rules = config['permissions']['my-default']['filesystem']
+        self.assertEqual(rules['~/.cache/coding-agents'], 'write')
+        self.assertEqual(config['shell_environment_policy']['set']['TMPDIR'], str(tmp))
+        for directory in (tmp, cache, memory):
+            self.assertEqual(directory.stat().st_mode & 0o777, 0o700)
+            directory.rmdir()
+        self.call(self.bin / 'coding-agents-update', '--automatic')
+        self.assertTrue(tmp.is_dir())
+        self.assertTrue(memory.is_dir())
+        tmp.rmdir()
+        tmp.symlink_to(memory)
+        self.call(self.bin / 'coding-agents-update', '--automatic', ok=False)
+
     def test_directory_memory(self):
         self.call(TOOLS / 'coding-agents-install', '--devcontainer')
         cli = self.bin / 'memory'

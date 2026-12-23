@@ -15,6 +15,7 @@ USER = Path(os.environ.get('CODING_AGENTS_USER_DIR', str(Path.home()))).resolve(
 CODEX = Path(os.environ.get('CODEX_HOME', str(USER / '.codex'))).resolve()
 SYSTEM = Path(os.environ.get('CODING_AGENTS_SYSTEM_DIR', '/etc/codex'))
 STATE = USER / '.local/state/coding-agents'
+CACHE = USER / '.cache/coding-agents'
 INSTALL = USER / '.local/share/coding-agents-tools'
 CURRENT = INSTALL / 'current'
 BIN = USER / '.local/bin'
@@ -65,6 +66,13 @@ def lock():
         yield
 
 
+def ensure_work_directories():
+    for path in (CACHE, CACHE / 'tmp', STATE / 'memory'):
+        path.mkdir(mode=0o700, parents=True, exist_ok=True)
+        if path.is_symlink() or path.stat().st_uid != os.getuid():
+            raise RuntimeError(f'{path} は自分が所有する通常のディレクトリにしてください。')
+
+
 def links():
     entries = {
         CODEX / 'AGENTS.md': REPO / 'codex/AGENTS.md',
@@ -112,6 +120,9 @@ def place_settings(runtime):
             raise RuntimeError('環境を判別できません。coding-agents-install を再実行してください。')
 
     config = SOURCE.read_text()
+    # Environment variables need absolute paths even when filesystem rules accept ~.
+    config = config.replace('"~/.cache/coding-agents/tmp"',
+                            json.dumps(str(CACHE / 'tmp'), ensure_ascii=False))
     if runtime['devcontainer']:
         origin = 'http://127.0.0.1:18400/'
         if origin not in config:

@@ -7,7 +7,6 @@ model_reasoning_effort = "medium"
 service_tier = "default"
 
 [permissions.my-default.filesystem]
-":root" = "deny"
 ":minimal" = "read"
 # Codex自身の実行ファイルへのアクセスを許可する。
 # WSLとDev ContainerでCODEX_HOMEが異なるため、両方の配置先を指定する。
@@ -16,9 +15,11 @@ service_tier = "default"
 # nodejs へのアクセスを許可する。一般的な場所と、ツールで自動インストールする場所の両方を指定する。
 "~/.nvm/versions/node" = "read"
 "~/.local/share/coding-agents-node/nvm/versions/node" = "read"
-":tmpdir" = "deny"
-":slash_tmp" = "deny"
 "/tmp/my-codex/" = "write"
+"/mnt/wsl/resolv.conf" = "read"
+
+[permissions.my-default.filesystem.":workspace_roots"]
+"." = "write"
 
 [tui.keymap.composer]
 submit = "ctrl-enter"
@@ -35,7 +36,6 @@ tui_workspace = false
 
 [permissions.my-default]
 description = "Workspace development without command network access"
-extends = ":workspace"
 
 [permissions.my-default.network]
 enabled = false

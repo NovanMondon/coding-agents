@@ -27,7 +27,7 @@ args = sys.argv[1:]
 if args == ['--version']:
     print('10.0.0')
 elif args[0] == 'view':
-    print(json.dumps(os.environ.get('TEST_CODEX_VERSION', '9.8.7')))
+    print(os.environ.get('TEST_NPM_VIEW_JSON', json.dumps('9.8.7')))
 elif args[0] == 'install':
     modules = Path(args[args.index('--prefix') + 1]) / 'node_modules'
     (modules / '.bin').mkdir(parents=True)
@@ -119,6 +119,21 @@ class EnvironmentTests(unittest.TestCase):
                 process.wait()
             os.close(master)
 
+    def test_npm_12_version_array(self):
+        self.env['TEST_NPM_VIEW_JSON'] = json.dumps(['9.8.7'])
+        self.call(TOOLS / 'coding-agents-install')
+        self.assertEqual(self.call('codex', '--version').stdout.strip(), '9.8.7')
+        versions = json.loads((self.active / 'versions.json').read_text())
+        self.assertEqual(versions['@openai/codex'], '9.8.7')
+
+    def test_invalid_npm_versions(self):
+        for value in ([], ['9.8.7', '9.8.8'], [None], '', ['  ']):
+            with self.subTest(value=value):
+                self.env['TEST_NPM_VIEW_JSON'] = json.dumps(value)
+                result = self.call(TOOLS / 'coding-agents-install', ok=False)
+                self.assertIn('@openai/codex: unexpected npm version', result.stderr)
+                self.assertFalse(self.active.exists())
+
     def test_external_cli_requires_consent_and_is_preserved(self):
         external = self.mock / 'codex'
         original = '#!/bin/sh\nprintf "external\\n"\n'
@@ -153,7 +168,7 @@ class EnvironmentTests(unittest.TestCase):
     def test_broken_update_preserves_current_release_and_throttles(self):
         self.call(TOOLS / 'coding-agents-install')
         current = self.active.resolve()
-        self.env.update(TEST_CODEX_VERSION='9.8.8', TEST_BROKEN_CODEX='1')
+        self.env.update(TEST_NPM_VIEW_JSON=json.dumps('9.8.8'), TEST_BROKEN_CODEX='1')
         update = self.bin / 'coding-agents-update'
         result = self.call(update, '--source-ready', ok=False)
         self.assertIn('codex', result.stderr)

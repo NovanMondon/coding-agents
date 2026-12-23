@@ -218,13 +218,23 @@ def npm_environment(runtime):
     return dict(os.environ, PATH=str(Path(runtime['node']).parent) + os.pathsep + os.environ.get('PATH', ''))
 
 
+def latest_version(runtime, package):
+    result = run(runtime['npm'], 'view', package, 'version', '--json',
+                 '--fetch-retries=1', '--fetch-timeout=20000',
+                 cwd=REPO, timeout=55, env=npm_environment(runtime))
+    version = json.loads(result.stdout)
+    # npm 12 always returns an array for npm view --json.
+    if isinstance(version, list) and len(version) == 1:
+        version = version[0]
+    if not isinstance(version, str) or not version.strip():
+        raise ValueError(f'{package}: unexpected npm version {version!r}')
+    return version
+
+
 def requested_versions(runtime):
     wanted = read_json(REPO / 'tools.json')['packages']
     return {
-        package: json.loads(run(runtime['npm'], 'view', package, 'version', '--json',
-                                '--fetch-retries=1', '--fetch-timeout=20000',
-                                cwd=REPO, timeout=55, env=npm_environment(runtime)).stdout)
-        if version == 'latest' else version
+        package: latest_version(runtime, package) if version == 'latest' else version
         for package, version in wanted.items()
     }
 
